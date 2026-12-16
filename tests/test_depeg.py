@@ -40,3 +40,19 @@ def test_lognormal_fit_recovers_parameters():
     rng = np.random.default_rng(4)
     fit = fit_lognormal(rng.lognormal(-2.0, 0.8, 20_000))
     assert abs(fit["mu"] + 2.0) < 0.02 and abs(fit["sigma"] - 0.8) < 0.02
+
+
+def test_implied_branching_ratio_round_trip():
+    from src.calibration import implied_branching_ratio
+    from src.withdrawals import hawkes_expected_count_finite
+    n = implied_branching_ratio(3.0, 1.0, 8.0)
+    assert np.isclose(hawkes_expected_count_finite(1.0, n, 1.0, 8.0), 24.0)
+
+
+def test_mica_tranches_sum_to_supply():
+    from src.reserves import mica_tranches
+    tbill = {"haircut": 0.0, "impact": 0.0, "delay": 1, "reflexive": 0.0}
+    cash = {"haircut": 0.0, "impact": 0.0, "delay": 0, "reflexive": 0.0}
+    tranches = mica_tranches(40.0, 0.3, 5, 1, 0.5, tbill, cash)
+    assert np.isclose(sum(t["amount"] for t in tranches), 40.0)
+    assert tranches[-1]["haircut"] == 0.5

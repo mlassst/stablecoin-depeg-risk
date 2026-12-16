@@ -35,3 +35,20 @@ def fit_hawkes(times, horizon, start=(1.0, 0.5, 1.0)):
                       options={"maxiter": 5000, "xatol": 1e-6, "fatol": 1e-6})
     mu, alpha, beta = np.exp(result.x)
     return {"mu": mu, "alpha": alpha, "beta": beta, "branching_ratio": alpha / beta}
+
+
+def poisson_rate_from_active_days(share_active):
+    # P(no event in a day) = exp(-lambda). Treats each daily net redemption as
+    # one event, the finest resolution the public data allows.
+    return -np.log(1.0 - share_active)
+
+
+def implied_branching_ratio(target_ratio, beta, horizon):
+    """Branching ratio n such that E[N_T] under Hawkes is target_ratio times the Poisson mean."""
+    from scipy.optimize import brentq
+    from src.withdrawals import hawkes_expected_count_finite
+
+    def gap(n):
+        return hawkes_expected_count_finite(1.0, n * beta, beta, horizon) / horizon - target_ratio
+
+    return brentq(gap, 0.0, 0.999) if gap(0.999) > 0 else brentq(gap, 1.001, 5.0)

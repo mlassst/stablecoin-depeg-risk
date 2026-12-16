@@ -49,3 +49,14 @@ def liquidation_value(holdings, tranches, stress):
     # Marked at the zero-volume haircut: what the reserves are worth if sold
     # slowly, which is the relevant bound for the secondary-market price.
     return sum(h * (1.0 - stressed_haircut(tr, stress)) for h, tr in zip(holdings, tranches))
+
+
+def mica_tranches(supply, deposit_share, n_banks, failed_banks, failed_haircut, tbill, cash):
+    """Deposits split equally over n_banks, rest in T-bills; failed banks are frozen."""
+    per_bank = supply * deposit_share / n_banks
+    tranches = [{"name": f"bank_{i}", "amount": per_bank, **cash} for i in range(n_banks - failed_banks)]
+    tranches.append({"name": "tbills", "amount": supply * (1 - deposit_share), **tbill})
+    if failed_banks:
+        tranches.append({"name": "failed_banks", "amount": per_bank * failed_banks,
+                         **cash, "haircut": failed_haircut, "delay": 10_000})
+    return tranches

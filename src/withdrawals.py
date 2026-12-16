@@ -45,3 +45,11 @@ def hawkes_expected_count(mu, alpha, beta, horizon):
 def daily_totals(times, sizes, horizon_days):
     days = np.floor(times).astype(int)
     return np.bincount(days, weights=sizes, minlength=horizon_days)[:horizon_days]
+
+
+def hawkes_expected_count_finite(mu, alpha, beta, horizon):
+    # E[lambda_t] solves m' = beta*mu - (beta - alpha) m with m(0) = mu;
+    # integrating gives the mean count. Also valid when alpha > beta.
+    n = alpha / beta
+    decay = beta * (1.0 - n)
+    return mu * horizon / (1.0 - n) - mu * n * (1.0 - np.exp(-decay * horizon)) / (beta * (1.0 - n) ** 2)
